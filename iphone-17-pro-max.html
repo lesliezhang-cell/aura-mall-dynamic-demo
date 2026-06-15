@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>iPhone 17 Pro Max 模拟器 · AURA Mall</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0b0d'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-size='34' font-weight='700' fill='%23ff9900'%3EA%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0b0b0d;
+      --panel: #17171c;
+      --line: #2b2b34;
+      --ink: #f5f4f1;
+      --muted: #9a968f;
+      --brand: #ff9900;
+      --phone-w: 440px;
+      --phone-h: 956px;
+      --scale: 1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(255,153,0,.16), transparent 28%),
+        linear-gradient(145deg, #09090b, #15151b 56%, #0b0b0d);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", system-ui, sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, a { font: inherit; color: inherit; }
+    button { border: 0; cursor: pointer; }
+    a { text-decoration: none; }
+
+    .sim-shell {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      padding: 22px;
+    }
+
+    .side {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(23,23,28,.82);
+      box-shadow: 0 24px 80px rgba(0,0,0,.38);
+      padding: 22px;
+      align-self: start;
+    }
+
+    .eyebrow {
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 10px 0 10px;
+      font-size: 30px;
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .side p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .specs {
+      display: grid;
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .spec {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      border-top: 1px dashed var(--line);
+      padding-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spec b {
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .controls {
+      display: grid;
+      gap: 10px;
+    }
+
+    .demo-panel {
+      margin: 18px 0 16px;
+      padding: 14px;
+      border: 1px solid rgba(255,153,0,.28);
+      border-radius: 18px;
+      background: rgba(255,153,0,.07);
+    }
+
+    .demo-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .demo-head b {
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .demo-state {
+      min-width: 56px;
+      text-align: center;
+      color: var(--brand);
+      border: 1px solid rgba(255,153,0,.24);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(255,153,0,.08);
+    }
+
+    .demo-progress {
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,.08);
+      margin: 10px 0 12px;
+    }
+
+    .demo-progress span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--brand);
+      transition: width .35s ease;
+    }
+
+    .demo-caption {
+      min-height: 62px;
+    }
+
+    .demo-caption h2 {
+      margin: 0 0 5px;
+      font-size: 17px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .demo-caption p {
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .demo-steps {
+      display: grid;
+      gap: 6px;
+      margin: 13px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .demo-steps li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .demo-steps li::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3a3a42;
+      box-shadow: 0 0 0 4px rgba(255,255,255,.02);
+      flex: 0 0 auto;
+    }
+
+    .demo-steps li.is-active {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .demo-steps li.is-active::before {
+      background: var(--brand);
+      box-shadow: 0 0 0 4px rgba(255,153,0,.14);
+    }
+
+    .btn {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 999px;
+      background: #24242c;
+      border: 1px solid #34343d;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .btn.primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #1c1206;
+    }
+
+    .canvas {
+      min-width: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 28px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px),
+        linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+    }
+
+    .phone-wrap {
+      width: calc(var(--phone-w) + 34px);
+      height: calc(var(--phone-h) + 34px);
+      transform: scale(var(--scale));
+      transform-origin: center;
+      transition: width .25s ease, height .25s ease, transform .25s ease;
+      position: relative;
+    }
+
+    .phone {
+      position: absolute;
+      inset: 0;
+      padding: 17px;
+      border-radius: 58px;
+      background: linear-gradient(135deg, #34343a, #09090b 40%, #34343a);
+      box-shadow:
+        inset 0 0 0 2px rgba(255,255,255,.13),
+        inset 0 0 0 10px #050506,
+        0 38px 110px rgba(0,0,0,.62);
+    }
+
+    .screen {
+      width: var(--phone-w);
+      height: var(--phone-h);
+      overflow: hidden;
+      border-radius: 43px;
+      background: #0b0b0d;
+      position: relative;
+    }
+
+    .screen iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #0b0b0d;
+      display: block;
+    }
+
+    .demo-cue {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 86px;
+      z-index: 4;
+      pointer-events: none;
+      border: 1px solid rgba(255,153,0,.28);
+      border-radius: 22px;
+      padding: 14px 15px;
+      background: rgba(11,11,13,.78);
+      color: var(--ink);
+      box-shadow: 0 18px 50px rgba(0,0,0,.44);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transform: translateY(14px);
+      opacity: 0;
+      transition: opacity .35s ease, transform .35s ease;
+    }
+
+    .demo-cue.is-on {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .demo-cue span {
+      display: block;
+      color: var(--brand);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .demo-cue b {
+      display: block;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+
+    .demo-cue small {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .touch-pointer {
+      position: absolute;
+      z-index: 5;
+      left: 50%;
+      top: 50%;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(.82);
+      background: rgba(255,153,0,.92);
+      box-shadow:
+        0 0 0 9px rgba(255,153,0,.12),
+        0 12px 30px rgba(0,0,0,.35);
+      transition: left .38s ease, top .38s ease, opacity .2s ease, transform .2s ease;
+    }
+
+    .touch-pointer::after {
+      content: '';
+      position: absolute;
+      inset: 10px;
+      border-radius: inherit;
+      background: #1c1206;
+    }
+
+    .touch-pointer.is-on {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .touch-pointer.is-tap {
+      animation: tapPulse .42s ease;
+    }
+
+    @keyframes tapPulse {
+      0% { box-shadow: 0 0 0 8px rgba(255,153,0,.12), 0 12px 30px rgba(0,0,0,.35); }
+      50% { transform: translate(-50%, -50%) scale(.82); box-shadow: 0 0 0 18px rgba(255,153,0,.05), 0 12px 30px rgba(0,0,0,.35); }
+      100% { box-shadow: 0 0 0 8px rgba(255,153,0,.12), 0 12px 30px rgba(0,0,0,.35); }
+    }
+
+    .island {
+      position: absolute;
+      z-index: 6;
+      top: 25px;
+      left: 50%;
+      width: 126px;
+      height: 36px;
+      border-radius: 999px;
+      background: #050506;
+      transform: translateX(-50%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+      pointer-events: none;
+    }
+
+    .side-button,
+    .volume,
+    .action {
+      position: absolute;
+      background: #2c2c32;
+      border-radius: 999px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+
+    .side-button {
+      right: -3px;
+      top: 210px;
+      width: 5px;
+      height: 92px;
+    }
+
+    .volume {
+      left: -3px;
+      top: 172px;
+      width: 5px;
+      height: 84px;
+    }
+
+    .action {
+      left: -3px;
+      top: 108px;
+      width: 5px;
+      height: 36px;
+    }
+
+    .landscape {
+      --phone-w: 956px;
+      --phone-h: 440px;
+    }
+
+    .landscape .phone-wrap {
+      width: calc(var(--phone-w) + 34px);
+      height: calc(var(--phone-h) + 34px);
+    }
+
+    .landscape .island {
+      top: 50%;
+      left: 25px;
+      width: 36px;
+      height: 126px;
+      transform: translateY(-50%);
+    }
+
+    .landscape .side-button,
+    .landscape .volume,
+    .landscape .action {
+      display: none;
+    }
+
+    @media (max-width: 920px) {
+      body { overflow: auto; }
+      .sim-shell {
+        min-height: 100vh;
+        height: auto;
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      .side { order: 2; }
+      .canvas {
+        min-height: 72vh;
+        order: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="sim-shell" id="sim">
+    <aside class="side">
+      <div class="eyebrow">Device Preview</div>
+      <h1>iPhone 17 Pro Max</h1>
+      <p>用于预览 AURA 商城在 17 Pro Max 手机视口里的效果。这里模拟的是浏览器 CSS 视口，不是真机 iOS 系统模拟器。</p>
+
+      <div class="specs">
+        <div class="spec"><span>CSS 视口</span><b id="viewportSpec">440 × 956</b></div>
+        <div class="spec"><span>物理分辨率</span><b>1320 × 2868</b></div>
+        <div class="spec"><span>Device Pixel Ratio</span><b>3</b></div>
+        <div class="spec"><span>页面地址</span><b>/index.html</b></div>
+      </div>
+
+      <section class="demo-panel" aria-label="动态演示控制">
+        <div class="demo-head">
+          <b>动态 Demo</b>
+          <span class="demo-state" id="demoState">待播放</span>
+        </div>
+        <div class="demo-progress" aria-hidden="true"><span id="demoProgress"></span></div>
+        <div class="demo-caption">
+          <h2 id="demoTitle">自动演示 AURA 商城</h2>
+          <p id="demoText">播放后会自动切换语言、进入选品、打开详情、加购、查看购物车、代币页和物流追踪。</p>
+        </div>
+        <ol class="demo-steps" id="demoSteps"></ol>
+      </section>
+
+      <div class="controls">
+        <button class="btn primary" id="demoPlayBtn">播放动态 Demo</button>
+        <button class="btn" id="demoNextBtn">下一步</button>
+        <button class="btn" id="demoStopBtn">停止复位</button>
+        <button class="btn primary" id="rotateBtn">旋转横屏</button>
+        <button class="btn" id="refreshBtn">刷新页面</button>
+        <a class="btn" href="./index.html" target="_blank" rel="noreferrer">直接打开商城</a>
+      </div>
+    </aside>
+
+    <section class="canvas" aria-label="iPhone 17 Pro Max 模拟器">
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="screen">
+            <iframe id="preview" src="./index.html" title="AURA Mall iPhone 17 Pro Max preview"></iframe>
+            <div class="demo-cue" id="demoCue" aria-hidden="true">
+              <span id="cueKicker">DEMO</span>
+              <b id="cueTitle">AURA 商城动态演示</b>
+              <small id="cueText">点击播放后自动展示核心购物链路。</small>
+            </div>
+            <div class="touch-pointer" id="touchPointer" aria-hidden="true"></div>
+          </div>
+          <div class="island" aria-hidden="true"></div>
+          <div class="side-button" aria-hidden="true"></div>
+          <div class="volume" aria-hidden="true"></div>
+          <div class="action" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const sim = document.getElementById('sim');
+    const preview = document.getElementById('preview');
+    const rotateBtn = document.getElementById('rotateBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const viewportSpec = document.getElementById('viewportSpec');
+    const demoPlayBtn = document.getElementById('demoPlayBtn');
+    const demoNextBtn = document.getElementById('demoNextBtn');
+    const demoStopBtn = document.getElementById('demoStopBtn');
+    const demoState = document.getElementById('demoState');
+    const demoProgress = document.getElementById('demoProgress');
+    const demoTitle = document.getElementById('demoTitle');
+    const demoText = document.getElementById('demoText');
+    const demoStepsEl = document.getElementById('demoSteps');
+    const demoCue = document.getElementById('demoCue');
+    const cueKicker = document.getElementById('cueKicker');
+    const cueTitle = document.getElementById('cueTitle');
+    const cueText = document.getElementById('cueText');
+    const touchPointer = document.getElementById('touchPointer');
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    let demoIndex = 0;
+    let demoPlaying = false;
+    let demoRunId = 0;
+
+    function fitPhone() {
+      const canvas = document.querySelector('.canvas');
+      const wrap = document.querySelector('.phone-wrap');
+      const canvasRect = canvas.getBoundingClientRect();
+      const wrapWidth = wrap.offsetWidth;
+      const wrapHeight = wrap.offsetHeight;
+      const scale = Math.min(
+        1,
+        (canvasRect.width - 28) / wrapWidth,
+        (canvasRect.height - 28) / wrapHeight
+      );
+      document.documentElement.style.setProperty('--scale', Math.max(0.32, scale).toFixed(3));
+      viewportSpec.textContent = sim.classList.contains('landscape') ? '956 × 440' : '440 × 956';
+      rotateBtn.textContent = sim.classList.contains('landscape') ? '旋转竖屏' : '旋转横屏';
+    }
+
+    function appDoc() {
+      return preview.contentDocument || (preview.contentWindow && preview.contentWindow.document);
+    }
+
+    function appWin() {
+      return preview.contentWindow;
+    }
+
+    async function waitForApp(timeout = 12000) {
+      const start = Date.now();
+      while (Date.now() - start < timeout) {
+        const doc = appDoc();
+        if (doc && doc.querySelector('#langSelect') && doc.querySelector('.mobile-tabbar')) return doc;
+        await sleep(120);
+      }
+      throw new Error('商城 iframe 未加载完成');
+    }
+
+    async function waitFor(selector, timeout = 8000) {
+      const start = Date.now();
+      while (Date.now() - start < timeout) {
+        const el = appDoc()?.querySelector(selector);
+        if (el) return el;
+        await sleep(100);
+      }
+      throw new Error(`找不到演示元素：${selector}`);
+    }
+
+    function setCue(kicker, title, text) {
+      cueKicker.textContent = kicker;
+      cueTitle.textContent = title;
+      cueText.textContent = text;
+      demoCue.classList.add('is-on');
+    }
+
+    function hideCue() {
+      demoCue.classList.remove('is-on');
+      touchPointer.classList.remove('is-on', 'is-tap');
+    }
+
+    function pointAtElement(el) {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const x = Math.min(Math.max(rect.left + rect.width / 2, 18), preview.clientWidth - 18);
+      const y = Math.min(Math.max(rect.top + rect.height / 2, 28), preview.clientHeight - 28);
+      touchPointer.style.left = `${x}px`;
+      touchPointer.style.top = `${y}px`;
+      touchPointer.classList.add('is-on');
+    }
+
+    async function pointAt(selector) {
+      const el = await waitFor(selector);
+      pointAtElement(el);
+      await sleep(260);
+      return el;
+    }
+
+    async function tap(selector) {
+      const el = await pointAt(selector);
+      touchPointer.classList.remove('is-tap');
+      void touchPointer.offsetWidth;
+      touchPointer.classList.add('is-tap');
+      await sleep(160);
+      const win = appWin();
+      el.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+      await sleep(520);
+      return el;
+    }
+
+    function closeAppSurfaces() {
+      const doc = appDoc();
+      if (!doc) return;
+      doc.querySelector('#pdModal')?.classList.remove('open');
+      doc.querySelector('#cartDrawer')?.classList.remove('open');
+      doc.querySelector('#overlay')?.classList.remove('open');
+      doc.body.style.overflow = '';
+    }
+
+    function clearDemoData() {
+      try {
+        const win = appWin();
+        if (!win) return;
+        win.Store?.clearCart?.();
+        win.localStorage.removeItem('aura_orders');
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    async function setLocale(locale) {
+      const doc = await waitForApp();
+      const select = doc.querySelector('#langSelect');
+      pointAtElement(select);
+      await sleep(240);
+      select.value = locale;
+      const win = appWin();
+      select.dispatchEvent(new win.Event('change', { bubbles: true }));
+      touchPointer.classList.remove('is-tap');
+      void touchPointer.offsetWidth;
+      touchPointer.classList.add('is-tap');
+      await sleep(700);
+    }
+
+    async function goHome() {
+      closeAppSurfaces();
+      await tap('.mobile-tabbar [data-home]');
+      appWin().scrollTo({ top: 0, behavior: 'smooth' });
+      await sleep(700);
+    }
+
+    async function scrollToInApp(selector, offset = 80) {
+      const el = await waitFor(selector);
+      const top = el.getBoundingClientRect().top + appWin().scrollY - offset;
+      appWin().scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      await sleep(750);
+      pointAtElement(el);
+      await sleep(220);
+    }
+
+    const demoSteps = [
+      {
+        title: '真实手机视口',
+        text: '先用 iPhone 17 Pro Max 的 440×956 CSS 视口看首屏，保留底部导航和安全区。',
+        kicker: '01 / MOBILE',
+        hold: 1800,
+        run: async () => {
+          sim.classList.remove('landscape');
+          fitPhone();
+          await waitForApp();
+          clearDemoData();
+          closeAppSurfaces();
+          await setLocale('zh-CN');
+          await goHome();
+          await pointAt('.lang-select');
+        },
+      },
+      {
+        title: '一键多语言切换',
+        text: '语言切换会同步更新首页、分类、底栏、购物车、代币和物流模块。',
+        kicker: '02 / I18N',
+        hold: 1900,
+        run: async () => {
+          await setLocale('en');
+          appWin().scrollTo({ top: 0, behavior: 'smooth' });
+          await sleep(520);
+          await pointAt('.lang-select');
+        },
+      },
+      {
+        title: '进入移动端选品',
+        text: '底部“Shop”进入商品列表，手机端以卡片和筛选条为核心。',
+        kicker: '03 / SHOP',
+        hold: 1800,
+        run: async () => {
+          closeAppSurfaces();
+          await tap('.mobile-tabbar [data-viewall]');
+          await sleep(500);
+          await pointAt('#browseSearch');
+        },
+      },
+      {
+        title: '打开商品详情',
+        text: '详情页展示价格、口碑、RWA 返币、规格和加购动作。',
+        kicker: '04 / DETAIL',
+        hold: 2100,
+        run: async () => {
+          await tap('.view.active .card[data-open]');
+          await sleep(450);
+          await pointAt('[data-pdadd]');
+        },
+      },
+      {
+        title: '加购并提示返币',
+        text: '点击加入购物车后，角标和提示会即时变化，购物链路更像真实 App。',
+        kicker: '05 / CART',
+        hold: 1900,
+        run: async () => {
+          await tap('[data-pdadd]');
+          await sleep(600);
+          await pointAt('.mobile-tabbar [data-open-cart]');
+        },
+      },
+      {
+        title: '购物车结算预估',
+        text: '购物车里展示小计、运费、免邮和结算后预计获得的 RWA。',
+        kicker: '06 / CHECKOUT',
+        hold: 2200,
+        run: async () => {
+          await tap('.mobile-tabbar [data-open-cart]');
+          await sleep(600);
+          await pointAt('.cart-reward-row');
+        },
+      },
+      {
+        title: 'RWA 资产曲线',
+        text: '代币页展示价格曲线、持仓、返币机制和奖励记录入口。',
+        kicker: '07 / TOKEN',
+        hold: 2100,
+        run: async () => {
+          closeAppSurfaces();
+          await tap('.mobile-tabbar [data-token]');
+          await sleep(700);
+          await pointAt('.tk-chart');
+        },
+      },
+      {
+        title: '我的与物流追踪',
+        text: '个人信息、RWA 持仓、订单、物流时间线集中在“我的”页面。',
+        kicker: '08 / PROFILE',
+        hold: 2300,
+        run: async () => {
+          closeAppSurfaces();
+          await tap('.mobile-tabbar [data-profile]');
+          await sleep(650);
+          await scrollToInApp('.tracking-card', 76);
+        },
+      },
+      {
+        title: '泰语本地化演示',
+        text: '最后切到泰语，展示海外客户看到的个人页和物流追踪状态。',
+        kicker: '09 / GLOBAL',
+        hold: 2400,
+        run: async () => {
+          closeAppSurfaces();
+          await setLocale('th');
+          await tap('.mobile-tabbar [data-profile]');
+          appWin().scrollTo({ top: 0, behavior: 'smooth' });
+          await sleep(700);
+          await pointAt('.mine-actions .btn-primary');
+        },
+      },
+    ];
+
+    function renderDemoSteps() {
+      demoStepsEl.innerHTML = demoSteps.map((step, index) => `<li data-demo-step="${index}">${String(index + 1).padStart(2, '0')} · ${step.title}</li>`).join('');
+    }
+
+    function updateDemoUi(index, state = demoPlaying ? '播放中' : '已暂停') {
+      const step = demoSteps[index];
+      demoIndex = index;
+      demoState.textContent = state;
+      demoTitle.textContent = step.title;
+      demoText.textContent = step.text;
+      demoProgress.style.width = `${((index + 1) / demoSteps.length) * 100}%`;
+      demoStepsEl.querySelectorAll('li').forEach((li, i) => li.classList.toggle('is-active', i === index));
+      setCue(step.kicker, step.title, step.text);
+    }
+
+    async function runStep(index, state) {
+      updateDemoUi(index, state);
+      await demoSteps[index].run();
+    }
+
+    async function playDemo() {
+      if (demoPlaying) {
+        demoPlaying = false;
+        demoRunId += 1;
+        demoPlayBtn.textContent = '继续播放';
+        demoState.textContent = '已暂停';
+        return;
+      }
+      demoPlaying = true;
+      demoPlayBtn.textContent = '暂停 Demo';
+      const runId = ++demoRunId;
+      while (demoPlaying && runId === demoRunId) {
+        try {
+          await runStep(demoIndex, '播放中');
+          await sleep(demoSteps[demoIndex].hold);
+          demoIndex = (demoIndex + 1) % demoSteps.length;
+        } catch (error) {
+          demoPlaying = false;
+          demoState.textContent = '需刷新';
+          demoTitle.textContent = '演示被页面状态打断';
+          demoText.textContent = error.message || '请刷新后重新播放。';
+          demoPlayBtn.textContent = '重新播放';
+          console.error(error);
+        }
+      }
+    }
+
+    async function nextStep() {
+      demoPlaying = false;
+      demoRunId += 1;
+      demoPlayBtn.textContent = '继续播放';
+      const next = (demoIndex + 1) % demoSteps.length;
+      try {
+        await runStep(next, '单步');
+      } catch (error) {
+        demoState.textContent = '需刷新';
+        demoText.textContent = error.message || '请刷新后重试。';
+        console.error(error);
+      }
+    }
+
+    async function stopDemo() {
+      demoPlaying = false;
+      demoRunId += 1;
+      demoIndex = 0;
+      demoPlayBtn.textContent = '播放动态 Demo';
+      demoState.textContent = '待播放';
+      demoProgress.style.width = '0%';
+      demoTitle.textContent = '自动演示 AURA 商城';
+      demoText.textContent = '播放后会自动切换语言、进入选品、打开详情、加购、查看购物车、代币页和物流追踪。';
+      demoStepsEl.querySelectorAll('li').forEach((li) => li.classList.remove('is-active'));
+      hideCue();
+      try {
+        await waitForApp();
+        clearDemoData();
+        closeAppSurfaces();
+        await setLocale('zh-CN');
+        await goHome();
+        hideCue();
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+
+    rotateBtn.addEventListener('click', () => {
+      sim.classList.toggle('landscape');
+      requestAnimationFrame(fitPhone);
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      demoPlaying = false;
+      demoRunId += 1;
+      demoPlayBtn.textContent = '播放动态 Demo';
+      hideCue();
+      preview.contentWindow.location.reload();
+    });
+
+    demoPlayBtn.addEventListener('click', playDemo);
+    demoNextBtn.addEventListener('click', nextStep);
+    demoStopBtn.addEventListener('click', stopDemo);
+
+    preview.addEventListener('load', () => {
+      fitPhone();
+      demoState.textContent = '已就绪';
+    });
+
+    window.addEventListener('resize', fitPhone);
+    window.addEventListener('load', fitPhone);
+    renderDemoSteps();
+    fitPhone();
+  </script>
+</body>
+</html>
