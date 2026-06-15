@@ -14,6 +14,63 @@
   const bridge = () => (window.eos3 && window.eos3.isAvailable()) ? window.eos3 : null;
   const RW = window.RWA;
   const userKey = () => { const u = Store.currentUser(); return u ? u.npub : 'guest'; };
+  const FREE_SHIP_AT = 299;
+  const SHIPPING_FEE = 15;
+  const EXSAT_CHAIN = { name: 'exSat Mainnet', chainId: '0x1c20', chainIdDec: 7200, rpcUrl: 'https://evm.exsat.network', explorer: 'https://scan.exsat.network' };
+  const STABLE_RATE_CNY = 7.2;
+  const STABLE_KEY = 'aura_stablecoin_asset';
+  const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
+  const STABLECOINS = [
+    { id: 'USDT', decimals: 6, chain: EXSAT_CHAIN.name, chainId: EXSAT_CHAIN.chainId, contract: ZERO_ADDR, receiver: ZERO_ADDR },
+    { id: 'USDC', decimals: 6, chain: EXSAT_CHAIN.name, chainId: EXSAT_CHAIN.chainId, contract: ZERO_ADDR, receiver: ZERO_ADDR },
+    { id: 'FDUSD', decimals: 18, chain: EXSAT_CHAIN.name, chainId: EXSAT_CHAIN.chainId, contract: ZERO_ADDR, receiver: ZERO_ADDR },
+  ];
+
+  const shippingFor = (total) => total >= FREE_SHIP_AT ? 0 : SHIPPING_FEE;
+  const stableAssetId = () => localStorage.getItem(STABLE_KEY) || 'USDT';
+  const setStableAsset = (id) => { if (STABLECOINS.some(c => c.id === id)) localStorage.setItem(STABLE_KEY, id); };
+  const configuredCoin = (coin) => {
+    const cfg = ((window.AURA_PAYMENT_CONFIG || {}).stablecoins || {})[coin.id] || {};
+    return { ...coin, ...cfg, id: coin.id, chain: cfg.chain || coin.chain, chainId: cfg.chainId || coin.chainId };
+  };
+  const stableCoin = () => configuredCoin(STABLECOINS.find(c => c.id === stableAssetId()) || STABLECOINS[0]);
+  const isRealAddress = (addr) => /^0x[a-fA-F0-9]{40}$/.test(addr || '') && String(addr).toLowerCase() !== ZERO_ADDR;
+  const shortAddr = (addr) => addr && addr.length > 16 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : (addr || '');
+  const stableAmount = (total) => (Math.max(0.01, Math.ceil((total / STABLE_RATE_CNY) * 100) / 100)).toFixed(2);
+  const normalizeChainId = (chainId) => {
+    if (typeof chainId === 'number') return `0x${chainId.toString(16)}`;
+    if (/^\d+$/.test(String(chainId || ''))) return `0x${Number(chainId).toString(16)}`;
+    return String(chainId || '').toLowerCase();
+  };
+  const stableUnits = (amount, decimals) => {
+    const [whole, fraction = ''] = String(amount).split('.');
+    return BigInt(`${whole}${fraction.padEnd(decimals, '0').slice(0, decimals)}`.replace(/^0+/, '') || '0');
+  };
+  const pad64 = (hex) => hex.replace(/^0x/, '').padStart(64, '0');
+  const encodeStableTransfer = (receiver, amount, decimals) =>
+    `0xa9059cbb${pad64(receiver)}${pad64(stableUnits(amount, decimals).toString(16))}`;
+  const stablePaymentRecord = (coin, payable, status, payer = '', txHash = '') => ({
+    method: 'stablecoin',
+    intentId: `PAY-${Date.now().toString().slice(-8)}`,
+    asset: coin.id,
+    amount: stableAmount(payable),
+    chain: coin.chain,
+    chainId: coin.chainId,
+    receiver: isRealAddress(coin.receiver) ? coin.receiver : '',
+    payer,
+    txHash,
+    status,
+  });
+  const stableTxEnvelope = (coin, payable) => {
+    if (!isRealAddress(coin.contract) || !isRealAddress(coin.receiver)) return null;
+    const amount = stableAmount(payable);
+    return {
+      to: coin.contract,
+      value: '0x0',
+      data: encodeStableTransfer(coin.receiver, amount, coin.decimals),
+      chainId: coin.chainId,
+    };
+  };
 
   /* ---------- 图标 ---------- */
   const I = {
@@ -212,15 +269,32 @@
           </div>
         </div>
       </div>`).join('');
-    const total = Store.cartTotal(), freeAt = 299, ship = total >= freeAt ? 0 : 15;
+    const total = Store.cartTotal(), ship = shippingFor(total), payable = total + ship;
     const u = Store.currentUser();
-    const payLabel = bridge() ? (u ? t('checkoutWallet') : t('checkoutConnect')) : t('checkoutPreview');
+    const coin = stableCoin();
+    const payLabel = bridge() ? (u ? t('stableCheckout') : t('stableConnectCheckout')) : t('stablePreviewCheckout');
+    const receiverLabel = isRealAddress(coin.receiver) ? shortAddr(coin.receiver) : t('stableReceiverPending');
+    const stableOptions = STABLECOINS.map(c => `<button class="stable-option ${c.id === coin.id ? 'active' : ''}" data-stable="${c.id}" aria-pressed="${c.id === coin.id}"><span>${c.id}</span><small>${c.decimals === 18 ? '18d' : '6d'}</small></button>`).join('');
     foot.innerHTML = `
       <div class="cart-summary"><span>${t('subtotal')}</span><span>¥${fmt(total)}</span></div>
       <div class="cart-summary"><span>${t('shipping')}</span><span>${ship === 0 ? t('freeShipping') : '¥' + ship}</span></div>
-      ${total >= freeAt ? `<div class="free-ship">${svg('check')} ${t('freeShippingReached')}</div>` : `<div class="cart-summary muted" style="font-size:12px">${t('needMoreFreeShipping', { amount: fmt(freeAt - total) })}</div>`}
-      <div class="cart-total"><span class="lbl">${t('total')}</span><span class="val">${fmt(total + ship)}</span></div>
+      ${total >= FREE_SHIP_AT ? `<div class="free-ship">${svg('check')} ${t('freeShippingReached')}</div>` : `<div class="cart-summary muted" style="font-size:12px">${t('needMoreFreeShipping', { amount: fmt(FREE_SHIP_AT - total) })}</div>`}
+      <div class="cart-total"><span class="lbl">${t('total')}</span><span class="val">${fmt(payable)}</span></div>
       <div class="cart-reward-row">${svg('spark')} ${t('checkoutReward')} <b>${fmt(+RW.estTokens(total).toFixed(2))} ${RW.symbol()}</b> <span class="muted">${t('checkoutRewardMeta', { value: fmt(RW.estValue(total)), rate: Math.round(RW.rate() * 100) })}</span></div>
+      <div class="stable-pay">
+        <div class="stable-pay-head">
+          <span>${svg('wallet')} <b>${t('stablePayTitle')}</b></span>
+          <small>${t('stablePoweredBy')}</small>
+        </div>
+        <p>${t('stablePayText')}</p>
+        <div class="stable-options">${stableOptions}</div>
+        <div class="stable-meta">
+          <div class="stable-row"><span>${t('stableNetwork')}</span><b>${coin.chain} · ${EXSAT_CHAIN.chainIdDec}</b></div>
+          <div class="stable-row"><span>${t('stableAsset')}</span><b>${coin.id}</b></div>
+          <div class="stable-row"><span>${t('stableAmount')}</span><b>≈${stableAmount(payable)} ${coin.id}</b></div>
+          <div class="stable-row"><span>${t('stableReceiver')}</span><b>${receiverLabel}</b></div>
+        </div>
+      </div>
       <button class="btn btn-primary btn-block btn-lg" data-checkout>${svg('wallet')} ${payLabel}</button>`;
   }
   const openCart = () => { renderCart(); $('#cartDrawer').classList.add('open'); $('#overlay').classList.add('open'); document.body.style.overflow = 'hidden'; updateMobileNav('cart'); };
@@ -308,18 +382,48 @@
     toast(paidMsg, 'success');
     setTimeout(() => toast(`🎁 ${t('rewardIssued', { tokens: fmt(r.tokens), symbol: r.symbol, value: fmt(r.value) })}`, 'success'), 850);
   }
+  async function resolveEvmAddress(b) {
+    try { return await b.evm.getAddress(); } catch { return ''; }
+  }
+  async function ensureExsatChain(b, coin) {
+    try {
+      const current = normalizeChainId(await b.evm.getChainId());
+      if (current && current !== normalizeChainId(coin.chainId) && b.evm.switchChain) await b.evm.switchChain(coin.chainId);
+    } catch { /* Host wallets may switch implicitly when the payment tx is submitted. */ }
+  }
   async function checkout() {
     if (!Store.cartItems().length) return;
+    const total = Store.cartTotal();
+    const payable = total + shippingFor(total);
+    const coin = stableCoin();
     const b = bridge();
-    if (!b) { const o = Store.placeOrder({ status: 'preview' }); if (o) finalizeOrder(o, t('orderSuccessPreview')); return; }
+    if (!b) {
+      const payment = stablePaymentRecord(coin, payable, 'preview');
+      const o = Store.placeOrder({ total: payable, status: 'preview', payment });
+      if (o) finalizeOrder(o, t('stablePaymentReady', { amount: payment.amount, asset: coin.id }));
+      return;
+    }
     if (!Store.currentUser()) { if (!(await connectWallet())) return; }
+    const payer = await resolveEvmAddress(b);
+    await ensureExsatChain(b, coin);
+    const tx = stableTxEnvelope(coin, payable);
+    if (!tx) {
+      const payment = stablePaymentRecord(coin, payable, 'awaitingEnvelope', payer);
+      const o = Store.placeOrder({ total: payable, status: 'preview', payment });
+      if (o) finalizeOrder(o, t('stableEnvelopePending'));
+      return;
+    }
     try {
       toast(t('checkoutWallet'));
-      // ⚠️ 收款地址/USDT 金额/calldata 应由后端构造下发；此为占位，待 bridge 信封 + 后端联调
-      await b.pay({ to: '0x0000000000000000000000000000000000000000', value: '0x0' });
-      const o = Store.placeOrder({ status: 'paid' }); if (o) finalizeOrder(o, t('paymentSuccess'));
+      const result = await b.pay(tx);
+      const txHash = typeof result === 'string' ? result : (result && (result.hash || result.txHash || result.transactionHash)) || '';
+      const payment = stablePaymentRecord(coin, payable, 'paid', payer, txHash);
+      const o = Store.placeOrder({ total: payable, status: 'paid', payment });
+      if (o) finalizeOrder(o, t('paymentSuccess'));
     } catch (e) {
-      const o = Store.placeOrder({ status: 'preview' }); if (o) finalizeOrder(o, t('paymentFallback'));
+      const payment = stablePaymentRecord(coin, payable, 'pending', payer);
+      const o = Store.placeOrder({ total: payable, status: 'preview', payment });
+      if (o) finalizeOrder(o, t('stablePaymentPending'));
     }
   }
 
@@ -389,6 +493,12 @@
 
   /* ---------- 我的 / 物流追踪 ---------- */
   const dateFmt = (t) => new Date(t).toLocaleString(localeCode(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const paymentStatusText = (payment) => {
+    if (!payment) return '';
+    if (payment.status === 'paid') return t('paymentPaidStatus');
+    if (payment.status === 'awaitingEnvelope') return t('paymentEnvelopeStatus');
+    return t('paymentPreviewStatus');
+  };
   const demoOrder = () => ({
     id: 'AURA-DEMO',
     items: [{ ...PRODUCTS[5], qty: 1 }],
@@ -396,6 +506,7 @@
     at: Date.now() - 42 * 3600000,
     user: userKey(),
     status: 'demo',
+    payment: stablePaymentRecord(STABLECOINS[0], PRODUCTS[5].price, 'preview'),
   });
   function shipmentFor(order) {
     const cities = ['上海', '杭州', '深圳', '广州', '成都', '北京'];
@@ -442,6 +553,7 @@
     const ship = shipmentFor(activeOrder);
     const h = RW.holdings(userKey());
     const first = activeOrder.items && activeOrder.items[0];
+    const payment = activeOrder.payment;
     const initial = user ? (user.name || user.npub || 'A').charAt(0).toUpperCase() : (isZh() ? '游' : 'A');
     const orderOptions = orders.length ? orders : [activeOrder];
     body.innerHTML = `
@@ -528,6 +640,12 @@
               <h3>${t('fulfillmentInfo')}</h3>
               <div class="shipment-row"><span>${t('orderAmount')}</span><b>¥${fmt(activeOrder.total || 0)}</b></div>
               <div class="shipment-row"><span>${t('orderStatus')}</span><b>${activeOrder.status === 'paid' ? t('paid') : activeOrder.status === 'demo' ? t('demo') : t('previewOrder')}</b></div>
+              ${payment ? `
+                <div class="shipment-row"><span>${t('paymentAsset')}</span><b>${payment.amount || stableAmount(activeOrder.total || 0)} ${payment.asset || 'USDT'}</b></div>
+                <div class="shipment-row"><span>${t('paymentChain')}</span><b>${payment.chain || EXSAT_CHAIN.name}</b></div>
+                <div class="shipment-row"><span>${t('paymentStatus')}</span><b>${paymentStatusText(payment)}</b></div>
+                <div class="shipment-row"><span>${t('paymentWallet')}</span><b>${payment.payer ? shortAddr(payment.payer) : t('stableReceiverPending')}</b></div>
+              ` : ''}
               <div class="shipment-row"><span>${t('aftersale')}</span><b>${t('aftersaleValue')}</b></div>
               <div class="shipment-row"><span>${t('abnormal')}</span><b>${t('abnormalValue')}</b></div>
             </div>
@@ -564,7 +682,7 @@
   /* ---------- 事件委托 ---------- */
   function wireGlobal() {
     document.addEventListener('click', (e) => {
-      const target = e.target.closest('[data-add],[data-wish],[data-open],[data-cat],[data-filter],[data-remove],[data-qty],[data-checkout],[data-close-cart],[data-close-modal],[data-connect],[data-home],[data-thumb],[data-pdqty],[data-pdadd],[data-copynpub],[data-orders],[data-wishlist],[data-viewall],[data-token],[data-open-cart],[data-profile],[data-track-order]');
+      const target = e.target.closest('[data-add],[data-wish],[data-open],[data-cat],[data-filter],[data-remove],[data-qty],[data-stable],[data-checkout],[data-close-cart],[data-close-modal],[data-connect],[data-home],[data-thumb],[data-pdqty],[data-pdadd],[data-copynpub],[data-orders],[data-wishlist],[data-viewall],[data-token],[data-open-cart],[data-profile],[data-track-order]');
       if (!target) return;
       if (target.dataset.open != null && !e.target.closest('[data-add],[data-wish]')) return openProduct(+target.dataset.open);
       if (target.dataset.add != null) { e.stopPropagation(); const p = PRODUCTS.find(x => x.id === +target.dataset.add); Store.addToCart(+target.dataset.add); bumpCart(); toast(t('addedCart', { name: productName(p) }), 'success'); return; }
@@ -573,6 +691,7 @@
       if (target.dataset.filter != null) { bestFilter = target.dataset.filter; renderFilterBar(); renderBest(); return; }
       if (target.dataset.remove != null) { Store.removeFromCart(+target.dataset.remove); renderCart(); return; }
       if (target.dataset.qty != null) { const p = Store.cartItems().find(x => x.id === +target.dataset.qty); Store.setQty(+target.dataset.qty, (p ? p.qty : 0) + (+target.dataset.delta)); renderCart(); return; }
+      if (target.dataset.stable != null) { setStableAsset(target.dataset.stable); renderCart(); return; }
       if (target.dataset.checkout != null) return checkout();
       if (target.hasAttribute('data-close-cart')) return closeCart();
       if (target.hasAttribute('data-close-modal')) return closeModal('#pdModal');

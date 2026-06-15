@@ -732,14 +732,14 @@
         },
       },
       {
-        title: '购物车结算预估',
-        text: '购物车里展示小计、运费、免邮和结算后预计获得的 RWA。',
+        title: '稳定币结算闭环',
+        text: '购物车展示小计、运费、返币预估，并支持 USDT / USDC / FDUSD 稳定币付款。',
         kicker: '06 / CHECKOUT',
         hold: 2200,
         run: async () => {
           await tap('.mobile-tabbar [data-open-cart]');
           await sleep(600);
-          await pointAt('.cart-reward-row');
+          await pointAt('.stable-pay');
         },
       },
       {
